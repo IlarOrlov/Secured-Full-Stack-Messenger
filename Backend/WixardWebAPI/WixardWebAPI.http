@@ -1,0 +1,6 @@
+@WixardWebAPI_HostAddress = http://localhost:5089
+
+GET {{WixardWebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

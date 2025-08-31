@@ -1,0 +1,77 @@
+﻿Users Table (`Users`)
+- Purpose: Stores user information.  
+- Columns:
+  - `id`: Primary Key (Unique ID for each user).
+  - `name`: Stores the user’s name.
+  - `email`: Unique email address (used for login).
+  - `password_hash`: Hashed password for authentication.
+  - `profile_picture`: Binary data to store profile images.
+  - `created_at`: Timestamp of when the account was created (default: `GETDATE()`).
+
+---
+
+Chats Table (`Chats`)
+- Purpose: Represents a chat session, either private (1-on-1) or a group chat.  
+- Columns:
+  - `id`: Primary Key (Unique chat ID).
+  - `is_group`: Boolean (1 = group chat, 0 = private chat).
+  - `created_at`: Timestamp of when the chat was created (default: `GETDATE()`).
+
+---
+
+User-Chats Relationship (`UserChats`)
+- Purpose: Links users to chats (many-to-many relationship).  
+- Why it's needed?
+  - A user can be in multiple chats.
+  - A chat can have multiple users (especially group chats).  
+- Columns:
+  - `chat_id`: Foreign Key referencing `Chats(id)`.
+  - `user_id`: Foreign Key referencing `Users(id)`.
+  - Primary Key: (`chat_id`, `user_id`) ensures a user cannot join the same chat twice.  
+- Cascade Delete: If a `Chat` is deleted, all UserChat records related to that chat are deleted.
+
+---
+
+Messages Table (`Messages`)
+- Purpose: Stores messages sent within chats.  
+- Columns:
+  - `id`: Unique message ID.
+  - `chat_id`: Foreign Key referencing `Chats(id)`.  
+  - `sender_id`: Foreign Key referencing `Users(id)` (who sent the message).  
+  - `file_path`: Stores the path to the encrypted message file instead of storing message content in the DB.  
+  - `is_delivered`: Boolean (1 = delivered, 0 = not yet delivered).  
+  - `is_read`: Boolean (1 = read, 0 = unread).  
+  - `sent_at`: Timestamp of when the message was sent.  
+- Cascade Delete:
+  - If a `Chat` is deleted → all its messages are deleted.
+  - If a `User` (sender) is deleted → all their messages are deleted.
+
+---
+
+Contacts Table (`Contacts`)
+- Purpose: Stores user contacts (friend lists).  
+- Columns:
+  - `id`: Unique record ID.
+  - `user_id`: The user who owns this contact list.
+  - `contact_id`: The contact's user ID.
+  - `is_blocked`: Boolean (1 = blocked, 0 = not blocked).  
+  - `created_at`: Timestamp when the contact was added.  
+- Constraints:
+  - `UQ_Contacts`: Ensures that a user cannot add the same contact more than once.  
+  - Foreign Keys:
+    - `user_id` references `Users(id)`.
+    - `contact_id` references `Users(id)`, but without `ON DELETE CASCADE` to avoid accidental mass deletions.
+
+---
+
+Foreign Key Relationships & Their Purpose
+| Table | Foreign Key | References | Purpose |
+|--------|-------------|------------|-----------|
+| `ChatParticipants` | `chat_id` | `Chats(id)` | Links a user to a chat. |
+| `ChatParticipants` | `user_id` | `Users(id)` | Tracks which users belong to which chats. |
+| `UserChats` | `chat_id` | `Chats(id)` | Another way to link users to chats. |
+| `UserChats` | `user_id` | `Users(id)` | Tracks which users belong to which chats. |
+| `Messages` | `chat_id` | `Chats(id)` | Associates messages with a chat. |
+| `Messages` | `sender_id` | `Users(id)` | Tracks who sent each message. |
+| `Contacts` | `user_id` | `Users(id)` | Links a user to their contacts. |
+| `Contacts` | `contact_id` | `Users(id)` | Ensures contacts reference valid users. |
